@@ -181,7 +181,7 @@ class QuranLocalDatabase(context: Context) :
             FROM audio_clip_selections
         """.trimIndent())
         db.execSQL("DROP TABLE audio_clip_selections")
-        db.execSQL("ALTER TABLE audio_clip_sebuild_v11 RENAME TO audio_clip_selections".replace("sebuild","selections_rebuild"))
+        db.execSQL("ALTER TABLE audio_clip_selections_rebuild_v11 RENAME TO audio_clip_selections")
         db.execSQL("CREATE INDEX idx_audio_clip_uri ON audio_clip_selections(source_uri)")
         db.execSQL("CREATE INDEX idx_audio_clip_project ON audio_clip_selections(project_id)")
     }

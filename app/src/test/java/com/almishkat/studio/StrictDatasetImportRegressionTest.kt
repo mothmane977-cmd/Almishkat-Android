@@ -104,6 +104,30 @@ class StrictDatasetImportRegressionTest {
         assertEquals(before, snapshot(db))
     }
 
+    @Test fun sqlFailureDuringReplacementRollsBackEveryQuranAndManifestRow() = withDb { db ->
+        val original = json()
+        db.importVerifiedDataset(original, manifest(original))
+        val before = snapshot(db)
+
+        // Force a database-level failure only after replacement has deleted old Hafs rows
+        // and inserted the first new row. This exercises the transaction rollback path,
+        // not only parser/validator rejection before the transaction begins.
+        db.writableDatabase.execSQL("""
+            CREATE TRIGGER fail_test_import BEFORE INSERT ON quran_ayah_hafs
+            WHEN NEW.surah_no = 2
+            BEGIN
+                SELECT RAISE(ABORT, 'TEST_ONLY forced insert failure');
+            END
+        """.trimIndent())
+
+        val replacement = json()
+        assertThrows(RuntimeException::class.java) {
+            db.importVerifiedDataset(replacement, manifest(replacement))
+        }
+        assertEquals("all Quran rows and dataset metadata must survive a mid-transaction failure",
+            before, snapshot(db))
+    }
+
     @Test fun missingAyahsRejectsAsDatasetException() = withDb { db ->
         val original = json()
         db.importVerifiedDataset(original, manifest(original))

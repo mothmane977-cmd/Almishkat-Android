@@ -116,19 +116,20 @@ fun SceneLayersScreen() {
                                     if (isSelected) AlmishkatTokens.MushafGold else Color.Transparent,
                                     RoundedCornerShape(8.dp))
                                 .pointerInput(layer.id, canvasWidth, canvasHeight) {
+                                    // Keep the in-gesture value locally: the pointerInput block
+                                    // otherwise retains the layer list captured at gesture start,
+                                    // causing onDragEnd to persist the original position.
+                                    var draggedLayer = layer
                                     detectDragGestures(
-                                        onDragEnd = {
-                                            val current = layers.firstOrNull { it.id == layer.id }
-                                            if (current != null) persist(current)
-                                        }
+                                        onDragStart = { selectedLayerId = layer.id },
+                                        onDragEnd = { persist(draggedLayer) }
                                     ) { change, dragAmount ->
                                         change.consume()
-                                        val current = layers.firstOrNull { it.id == layer.id } ?: return@detectDragGestures
-                                        selectedLayerId = layer.id
-                                        val next = current.copy(
-                                            positionX = (current.positionX + dragAmount.x / canvasWidth).coerceIn(0f, 1f),
-                                            positionY = (current.positionY + dragAmount.y / canvasHeight).coerceIn(0f, 1f)
+                                        val next = draggedLayer.copy(
+                                            positionX = (draggedLayer.positionX + dragAmount.x / canvasWidth).coerceIn(0f, 1f),
+                                            positionY = (draggedLayer.positionY + dragAmount.y / canvasHeight).coerceIn(0f, 1f)
                                         )
+                                        draggedLayer = next
                                         layers = layers.map { if (it.id == layer.id) next else it }
                                     }
                                 }

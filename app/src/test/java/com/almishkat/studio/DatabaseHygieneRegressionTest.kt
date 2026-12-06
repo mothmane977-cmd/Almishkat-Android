@@ -62,7 +62,7 @@ class DatabaseHygieneRegressionTest {
             SQLiteDatabase.openOrCreateDatabase(file,null).use{db->
                 val sql=javaClass.getResource("/db/v7.sql")!!.readText(Charsets.UTF_8)
                 sql.lineSequence().filterNot{it.trimStart().startsWith("--")}
-                    .joinToString("\\n").split(';').map(String::trim).filter(String::isNotEmpty).forEach(db::execSQL)
+                    .joinToString("\n").split(';').map(String::trim).filter(String::isNotEmpty).forEach(db::execSQL)
                 db.version=8
             }
             val helper=QuranLocalDatabase(Sandbox(base,file))

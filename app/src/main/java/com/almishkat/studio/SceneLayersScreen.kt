@@ -33,7 +33,7 @@ fun SceneLayersScreen() {
     var projects by remember { mutableStateOf(db.listProjects()) }
     var projectId by remember { mutableStateOf(projects.firstOrNull()?.id) }
     var layers by remember(projectId) {
-        mutableStateOf(projectId?.let(db::listSceneLayers) ?: emptyList())
+        mutableStateOf(projectId?.let(db::listProjectLevelLayers) ?: emptyList())
     }
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
     var showCreate by remember { mutableStateOf(false) }
@@ -44,7 +44,7 @@ fun SceneLayersScreen() {
 
     fun persist(updated: StudioSceneLayer) {
         db.saveSceneLayer(updated)
-        layers = db.listSceneLayers(updated.projectId)
+        layers = db.listProjectLevelLayers(updated.projectId)
     }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 18.dp),
@@ -221,7 +221,7 @@ fun SceneLayersScreen() {
                                 })
                                 IconButton(onClick = {
                                     db.deleteSceneLayer(layer.id)
-                                    layers = db.listSceneLayers(layer.projectId)
+                                    layers = db.listProjectLevelLayers(layer.projectId)
                                     if (selectedLayerId == layer.id) selectedLayerId = null
                                 }) {
                                     Icon(Icons.Rounded.DeleteOutline, null,
@@ -277,7 +277,7 @@ fun SceneLayersScreen() {
                             fontSize = if (layerType == SceneLayerType.QURAN) 28f else 18f,
                             zOrder = layers.size, createdAt = now, updatedAt = now
                         ))
-                        layers = db.listSceneLayers(id)
+                        layers = db.listProjectLevelLayers(id)
                     }
                     layerTitle = ""
                     layerContent = ""

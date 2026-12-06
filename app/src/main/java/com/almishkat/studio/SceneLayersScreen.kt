@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 
 @Composable
@@ -110,6 +111,7 @@ fun SceneLayersScreen() {
                                     )
                                 }
                                 .clip(RoundedCornerShape(8.dp))
+                                .testTag("scene-layer-${layer.id}")
                                 .background(if (isSelected) AlmishkatTokens.MushafGold.copy(alpha = .18f)
                                     else Color.Transparent)
                                 .border(if (isSelected) 1.dp else 0.dp,
@@ -219,7 +221,7 @@ fun SceneLayersScreen() {
                                 }
                                 Switch(checked = layer.visible, onCheckedChange = {
                                     persist(layer.copy(visible = it))
-                                })
+                                }, modifier = Modifier.testTag("scene-layer-visibility-${layer.id}"))
                                 IconButton(onClick = {
                                     db.deleteSceneLayer(layer.id)
                                     layers = db.listProjectLevelLayers(layer.projectId)

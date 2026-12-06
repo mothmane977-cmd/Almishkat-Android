@@ -39,7 +39,8 @@ class SceneLayerAssociationRegressionTest {
         assertTrue(scratch.mkdirs())
         try {
             val context = IsolatedContext(base, File(scratch, "almishkat_quran.db"))
-            QuranLocalDatabase(context).use { db ->
+            val db = QuranLocalDatabase(context)
+            try {
                 val original = StudioSceneLayer(
                     id = "TEST_ONLY_LAYER", projectId = "TEST_ONLY_PROJECT",
                     sceneId = "TEST_ONLY_SCENE", type = SceneLayerType.TITLE,
@@ -53,6 +54,8 @@ class SceneLayerAssociationRegressionTest {
                 assertEquals(original.sceneId, after.sceneId)
                 assertFalse(after.visible)
                 assertTrue(db.listSceneLayersForScene(original.sceneId!!).any { it.id == original.id })
+            } finally {
+                db.close()
             }
         } finally {
             scratch.deleteRecursively()
@@ -65,7 +68,8 @@ class SceneLayerAssociationRegressionTest {
         assertTrue(scratch.mkdirs())
         try {
             val context = IsolatedContext(base, File(scratch, "almishkat_quran.db"))
-            QuranLocalDatabase(context).use { db ->
+            val db = QuranLocalDatabase(context)
+            try {
                 db.saveSceneLayer(StudioSceneLayer(id = "TEST_ONLY_GLOBAL",
                     projectId = "TEST_ONLY_PROJECT", type = SceneLayerType.TITLE,
                     title = "Global", content = "TEST_ONLY"))
@@ -74,6 +78,8 @@ class SceneLayerAssociationRegressionTest {
                     type = SceneLayerType.TITLE, title = "Scene", content = "TEST_ONLY"))
                 assertEquals(listOf("TEST_ONLY_GLOBAL"),
                     db.listProjectLevelLayers("TEST_ONLY_PROJECT").map { it.id })
+            } finally {
+                db.close()
             }
         } finally {
             scratch.deleteRecursively()

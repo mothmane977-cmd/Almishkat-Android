@@ -69,6 +69,23 @@ class SceneBackgroundArchiveMigrationTest {
             assertEquals(2,count(db,"SELECT COUNT(*) FROM scene_backgrounds_archive WHERE project_id='p'"))
             assertEquals(1,count(db,"SELECT COUNT(*) FROM scene_backgrounds WHERE scene_id='scene'"))
             assertEquals(2,count(db,"SELECT COUNT(*) FROM scene_backgrounds_archive WHERE image_uri IN ('test://old','test://recent')"))
+            // Verify the archive retained the complete recoverable payload, not only row counts.
+            db.rawQuery(
+                "SELECT image_uri,preset,motion_enabled,updated_at FROM scene_backgrounds_archive WHERE project_id='p' ORDER BY original_rowid",
+                null
+            ).use { c ->
+                assertEquals(2, c.count)
+                assertTrue(c.moveToFirst())
+                assertEquals("test://old", c.getString(0))
+                assertEquals("old", c.getString(1))
+                assertEquals(1, c.getInt(2))
+                assertEquals(10L, c.getLong(3))
+                assertTrue(c.moveToNext())
+                assertEquals("test://recent", c.getString(0))
+                assertEquals("recent", c.getString(1))
+                assertEquals(1, c.getInt(2))
+                assertEquals(20L, c.getLong(3))
+            }
         }
     @Test fun freshNeverCreatesArchiveAndThreeSavesLeaveExactlyOneRow() = withDb{h,db->
         assertEquals(0,count(db,"SELECT COUNT(*) FROM sqlite_master WHERE name='scene_backgrounds_archive'"))

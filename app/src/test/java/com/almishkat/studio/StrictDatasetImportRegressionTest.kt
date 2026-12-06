@@ -63,6 +63,19 @@ class StrictDatasetImportRegressionTest {
         }
     }
 
+    private fun snapshot(db: QuranLocalDatabase): Map<String, List<List<String?>>> =
+        listOf("quran_ayah_hafs", "quran_ayah_warsh", "quran_dataset_manifest").associateWith { table ->
+            db.readableDatabase.rawQuery("SELECT * FROM $table ORDER BY rowid", null).use { cursor ->
+                val rows = mutableListOf<List<String?>>()
+                while (cursor.moveToNext()) {
+                    rows.add((0 until cursor.columnCount).map { column ->
+                        if (cursor.isNull(column)) null else cursor.getString(column)
+                    })
+                }
+                rows
+            }
+        }
+
     @Test fun nullableJuzImportsAsNull() = withDb { db ->
         val raw = json()
         assertEquals(114, db.importVerifiedDataset(raw, manifest(raw)).importedAyahs)
@@ -72,42 +85,45 @@ class StrictDatasetImportRegressionTest {
     @Test fun explicitNullTextRejectsWithoutOverwritingExistingData() = withDb { db ->
         val valid = json()
         db.importVerifiedDataset(valid, manifest(valid))
-        val before = db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani
+        val before = snapshot(db)
         val invalid = json(bad = """{"surah":1,"ayah":1,"text":null,"juz":null}""")
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
-        assertEquals(before, db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
+        assertEquals(before, snapshot(db))
     }
 
     @Test fun explicitNullSurahRejectsAsDatasetException() = withDb { db ->
         val original = json()
         db.importVerifiedDataset(original, manifest(original))
+        val before = snapshot(db)
         val invalid = json(bad = """{"surah":null,"ayah":1,"text":"TEST_ONLY"}""")
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
-        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
+        assertEquals(before, snapshot(db))
     }
 
     @Test fun missingAyahsRejectsAsDatasetException() = withDb { db ->
         val original = json()
         db.importVerifiedDataset(original, manifest(original))
+        val before = snapshot(db)
         val invalid = """{"riwayah":"HAFS"}""".toByteArray(Charsets.UTF_8)
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
-        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
+        assertEquals(before, snapshot(db))
     }
 
     @Test fun malformedUtf8RejectsAsDatasetException() = withDb { db ->
         val original = json()
         db.importVerifiedDataset(original, manifest(original))
+        val before = snapshot(db)
         val valid = json()
         val invalid = valid + byteArrayOf(0xC3.toByte(), 0x28)
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
-        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
+        assertEquals(before, snapshot(db))
     }
 }

@@ -84,6 +84,10 @@ class QuranLocalDatabase(context: Context) :
         if (oldVersion < 3) createProjectsTable(db)
         if (oldVersion < 4) createAudioClipTable(db)
         if (oldVersion < 5) migrateAudioClipLinks(db)
+        // v4-v9 acquired link columns through ALTER TABLE, which appends them
+        // after timestamps. Rebuild once so upgraded databases match fresh
+        // installs in canonical column order without losing existing rows.
+        if (oldVersion in 4..9) rebuildAudioClipSelections(db)
         if (oldVersion < 6) createSceneLayersTable(db)
         if (oldVersion < 7) createSceneBackgroundTable(db)
         if (oldVersion == 7) db.execSQL("ALTER TABLE scene_backgrounds ADD COLUMN video_uri TEXT")
@@ -153,6 +157,33 @@ class QuranLocalDatabase(context: Context) :
         """.trimIndent())
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_audio_clip_uri ON audio_clip_selections(source_uri)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_audio_clip_project ON audio_clip_selections(project_id)")
+    }
+
+    private fun rebuildAudioClipSelections(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE audio_clip_selections_rebuild_v11 (
+                clip_id TEXT PRIMARY KEY,
+                source_uri TEXT NOT NULL,
+                start_ms INTEGER NOT NULL,
+                end_ms INTEGER NOT NULL,
+                project_id TEXT,
+                riwayah TEXT,
+                surah_no INTEGER,
+                ayah_no INTEGER,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("""
+            INSERT INTO audio_clip_selections_rebuild_v11
+            (clip_id,source_uri,start_ms,end_ms,project_id,riwayah,surah_no,ayah_no,created_at,updated_at)
+            SELECT clip_id,source_uri,start_ms,end_ms,project_id,riwayah,surah_no,ayah_no,created_at,updated_at
+            FROM audio_clip_selections
+        """.trimIndent())
+        db.execSQL("DROP TABLE audio_clip_selections")
+        db.execSQL("ALTER TABLE audio_clip_sebuild_v11 RENAME TO audio_clip_selections".replace("sebuild","selections_rebuild"))
+        db.execSQL("CREATE INDEX idx_audio_clip_uri ON audio_clip_selections(source_uri)")
+        db.execSQL("CREATE INDEX idx_audio_clip_project ON audio_clip_selections(project_id)")
     }
 
     private fun migrateAudioClipLinks(db: SQLiteDatabase) {

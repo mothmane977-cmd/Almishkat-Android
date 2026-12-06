@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,10 +16,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
 /** Instrumented UI test uses an isolated synthetic v12 database; no user DB is opened. */
+@RunWith(AndroidJUnit4::class)
 class DatabaseDowngradeRecoveryInstrumentedTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -82,7 +85,7 @@ class DatabaseDowngradeRecoveryInstrumentedTest {
         )
         assertEquals(
             1,
-            composeRule.onAllNodesWithText("ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق.")
+            composeRule.onAllNodesWithText("قاعدة البيانات أحدث من إصدار التطبيق الحالي. ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق.")
                 .fetchSemanticsNodes().size
         )
 

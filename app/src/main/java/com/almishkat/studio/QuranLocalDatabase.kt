@@ -86,7 +86,7 @@ class QuranLocalDatabase(context: Context) :
         if (oldVersion < 5) migrateAudioClipLinks(db)
         if (oldVersion < 6) createSceneLayersTable(db)
         if (oldVersion < 7) createSceneBackgroundTable(db)
-        if (oldVersion == 7) addColumnIfMissing(db, "scene_backgrounds", "video_uri", "TEXT")
+        addColumnIfMissing(db, "scene_backgrounds", "video_uri", "TEXT")
         if (oldVersion < 10) {
             if (oldVersion >= 6) addColumnIfMissing(db, "scene_layers", "scene_id", "TEXT")
             if (oldVersion >= 7) addColumnIfMissing(db, "scene_backgrounds", "scene_id", "TEXT")

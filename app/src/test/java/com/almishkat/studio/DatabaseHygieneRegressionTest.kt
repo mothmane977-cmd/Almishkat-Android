@@ -53,6 +53,30 @@ class DatabaseHygieneRegressionTest {
             VALUES ('old','test://source',0,10,2,100)""")
         assertEquals("late",h.getLatestAudioClipSelection()!!.id)
     }
+    @Test fun v8MissingVideoColumnIsRepairedBeforeV10Copy() {
+        val base=RuntimeEnvironment.getApplication()
+        val dir=File(base.cacheDir,"v8-missing-video-${UUID.randomUUID()}")
+        check(dir.mkdirs())
+        val file=File(dir,"almishkat_quran.db")
+        try {
+            SQLiteDatabase.openOrCreateDatabase(file,null).use{db->
+                val sql=javaClass.getResource("/db/v7.sql")!!.readText(Charsets.UTF_8)
+                sql.lineSequence().filterNot{it.trimStart().startsWith("--")}
+                    .joinToString("\\n").split(';').map(String::trim).filter(String::isNotEmpty).forEach(db::execSQL)
+                db.version=8
+            }
+            val helper=QuranLocalDatabase(Sandbox(base,file))
+            try {
+                val upgraded=helper.writableDatabase
+                assertEquals(11,upgraded.version)
+                val columns=upgraded.rawQuery("PRAGMA table_info(scene_backgrounds)",null).use{c->
+                    buildSet { while(c.moveToNext()) add(c.getString(1)) }
+                }
+                assertTrue("video_uri must be repaired even when oldVersion is not 7", "video_uri" in columns)
+            } finally { helper.close() }
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun v7WithVideoColumnDoesNotAttemptDuplicateAdd() {
         val base=RuntimeEnvironment.getApplication()
         val dir=File(base.cacheDir,"v7-guard-${UUID.randomUUID()}")

@@ -6,8 +6,7 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -121,8 +120,8 @@ class SceneLayersScreenInstrumentedTest {
     fun projectScreenExcludesSceneLayersAndVisibilityTogglePreservesAssociations() {
         launchScreen()
 
-        composeRule.onNodeWithTag("scene-layer-$projectLayerId").assertExists()
-        composeRule.onNodeWithTag("scene-layer-$sceneLayerId").assertDoesNotExist()
+        assertEquals(1, composeRule.onAllNodesWithTag("scene-layer-$projectLayerId").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithTag("scene-layer-$sceneLayerId").fetchSemanticsNodes().size)
         composeRule.onNodeWithTag("scene-layer-visibility-$projectLayerId").performClick()
         composeRule.waitForIdle()
 

@@ -71,6 +71,25 @@ class DatabaseCascadeDeletionTest {
             assertEquals("Unrelated data lost in $table",1,count(db,table,"project_id","other"))
         }
     }
+    @Test fun projectDeletePreservesUnlinkedAudioClipSelections()=withDb { helper,db ->
+        seed(db,"p","s")
+        db.execSQL("""INSERT INTO audio_clip_selections
+          (clip_id,source_uri,start_ms,end_ms,project_id,created_at,updated_at)
+          VALUES ('unlinked','test://unlinked',5,95,NULL,2,2)""")
+        helper.deleteProject("p")
+        db.rawQuery(
+            "SELECT clip_id,source_uri,start_ms,end_ms,project_id FROM audio_clip_selections WHERE clip_id='unlinked'",
+            null
+        ).use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("unlinked",c.getString(0))
+            assertEquals("test://unlinked",c.getString(1))
+            assertEquals(5L,c.getLong(2))
+            assertEquals(95L,c.getLong(3))
+            assertTrue(c.isNull(4))
+            assertFalse(c.moveToNext())
+        }
+    }
     @Test fun sceneDeleteRemovesOnlyItsLayersAndBackground()=withDb { helper,db ->
         seed(db,"p","s");seed(db,"other","other_s")
         helper.deleteStudioScene("s")
@@ -80,6 +99,16 @@ class DatabaseCascadeDeletionTest {
         assertEquals(1,count(db,"studio_projects","project_id","p"))
         assertEquals(1,count(db,"audio_clip_selections","project_id","p"))
         assertEquals(1,count(db,"studio_scenes","scene_id","other_s"))
+    }
+    @Test fun failureRollsBackWholeSceneDelete()=withDb { helper,db ->
+        seed(db,"p","s")
+        db.execSQL("""CREATE TRIGGER test_abort_scene BEFORE DELETE ON studio_scenes
+            BEGIN SELECT RAISE(ABORT,'TEST_ONLY_ABORT'); END""")
+        assertThrows(SQLiteException::class.java) { helper.deleteStudioScene("s") }
+        assertEquals(1,count(db,"studio_scenes","scene_id","s"))
+        assertEquals(1,count(db,"scene_layers","scene_id","s"))
+        assertEquals(1,count(db,"scene_backgrounds","scene_id","s"))
+        assertEquals(1,count(db,"studio_projects","project_id","p"))
     }
     @Test fun failureRollsBackWholeProjectDelete()=withDb { helper,db ->
         seed(db,"p","s")

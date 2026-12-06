@@ -233,6 +233,17 @@ jobs:
           set -e
           gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleDebugAndroidTest
 
+      - name: Run Compose instrumented tests on Android API 35
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: cd clean-source && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+
       - name: Upload database regression reports
         if: always()
         uses: actions/upload-artifact@v4

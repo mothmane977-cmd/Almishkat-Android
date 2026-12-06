@@ -242,8 +242,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -no-audio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          working-directory: clean-source
-          script: gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+          script: cd clean-source && gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
 
       - name: Upload database regression reports
         if: always()

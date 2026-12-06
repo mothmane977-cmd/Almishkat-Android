@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AlmishkatStudioApp() {
+internal fun AlmishkatStudioApp() {
     val scheme = darkColorScheme(
         primary = T.MushafGold, onPrimary = T.MihrabNight,
         background = T.MihrabNight, onBackground = T.LightIvory,

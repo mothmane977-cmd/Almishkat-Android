@@ -86,10 +86,10 @@ class QuranLocalDatabase(context: Context) :
         if (oldVersion < 5) migrateAudioClipLinks(db)
         if (oldVersion < 6) createSceneLayersTable(db)
         if (oldVersion < 7) createSceneBackgroundTable(db)
-        if (oldVersion == 7) db.execSQL("ALTER TABLE scene_backgrounds ADD COLUMN video_uri TEXT")
+        if (oldVersion == 7) addColumnIfMissing(db, "scene_backgrounds", "video_uri", "TEXT")
         if (oldVersion < 10) {
-            if (oldVersion >= 6) db.execSQL("ALTER TABLE scene_layers ADD COLUMN scene_id TEXT")
-            if (oldVersion >= 7) db.execSQL("ALTER TABLE scene_backgrounds ADD COLUMN scene_id TEXT")
+            if (oldVersion >= 6) addColumnIfMissing(db, "scene_layers", "scene_id", "TEXT")
+            if (oldVersion >= 7) addColumnIfMissing(db, "scene_backgrounds", "scene_id", "TEXT")
             db.execSQL("""
                 CREATE TABLE scene_backgrounds_v10 (
                     project_id TEXT NOT NULL,
@@ -117,6 +117,14 @@ class QuranLocalDatabase(context: Context) :
         // bump repairs those installed databases as well as older upgrade paths.
         if (oldVersion < 11) createStudioScenesTable(db)
         // Explicit migrations only. Never drop Quran data during an upgrade.
+    }
+
+    private fun addColumnIfMissing(db: SQLiteDatabase, table: String, column: String, type: String) {
+        // Inputs are constant internal schema identifiers, never user-provided SQL.
+        val existing = db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(1)) }
+        }
+        if (column !in existing) db.execSQL("ALTER TABLE $table ADD COLUMN $column $type")
     }
 
     private fun createProjectsTable(db: SQLiteDatabase) {
@@ -287,9 +295,14 @@ class QuranLocalDatabase(context: Context) :
         db.beginTransaction()
         try {
             orderedIds.forEachIndexed { index, id ->
-                db.execSQL(
-                    "UPDATE studio_scenes SET scene_order=?, updated_at=? WHERE scene_id=? AND project_id=?",
-                    arrayOf(index, System.currentTimeMillis(), id, projectId)
+                db.update(
+                    "studio_scenes",
+                    ContentValues().apply {
+                        put("scene_order", index)
+                        put("updated_at", System.currentTimeMillis())
+                    },
+                    "scene_id=? AND project_id=?",
+                    arrayOf(id, projectId)
                 )
             }
             db.setTransactionSuccessful()
@@ -716,7 +729,10 @@ class QuranLocalDatabase(context: Context) :
         }) throw QuranDatasetException("ترقيم الآيات مكرر أو غير متسلسل.")
     }
 
-    private fun sha256(bytes: ByteArray): String =
+    private fun sha256(bytes: ByteArray): String = try {
         MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02x".format(it) }
+    } catch (_: java.security.NoSuchAlgorithmException) {
+        throw QuranDatasetException("خوارزمية SHA-256 غير متاحة على هذا الجهاز.")
+    }
 }

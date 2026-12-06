@@ -34,7 +34,7 @@ data class QuranImportReport(
 class QuranDatasetException(message: String) : Exception(message)
 
 /** Offline-first SQLite storage with physically separate tables per riwayah. */
-class QuranLocalDatabase(context: Context) :
+class QuranLocalDatabase(context: Context, private val clock: Clock = SystemDbClock) :
     SQLiteOpenHelper(context, "almishkat_quran.db", null, 11) {
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -183,7 +183,7 @@ class QuranLocalDatabase(context: Context) :
             selection.surahNumber?.let { put("surah_no", it) }
             selection.ayahNumber?.let { put("ayah_no", it) }
             put("created_at", selection.createdAt)
-            put("updated_at", selection.updatedAt)
+            put("updated_at", clock.now())
         }
         writableDatabase.insertWithOnConflict(
             "audio_clip_selections", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -247,7 +247,7 @@ class QuranLocalDatabase(context: Context) :
             put("transition_duration_ms", scene.transitionDurationMs)
             put("notes", scene.notes)
             put("created_at", scene.createdAt)
-            put("updated_at", System.currentTimeMillis())
+            put("updated_at", clock.now())
         }
         writableDatabase.insertWithOnConflict(
             "studio_scenes", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -322,7 +322,7 @@ class QuranLocalDatabase(context: Context) :
             put("video_uri", background.videoUri)
             put("preset", background.preset)
             put("motion_enabled", if (background.motionEnabled) 1 else 0)
-            put("updated_at", System.currentTimeMillis())
+            put("updated_at", clock.now())
         }
         val db = writableDatabase
         db.beginTransaction()
@@ -342,7 +342,7 @@ class QuranLocalDatabase(context: Context) :
             } else {
                 // Keep older duplicate rows for a separately reviewed cleanup.
                 // Clock corrections must not make the just-saved row look older.
-                values.put("updated_at", maxOf(System.currentTimeMillis(), current.second))
+                values.put("updated_at", maxOf(clock.now(), current.second))
                 db.update("scene_backgrounds", values, "rowid=?", arrayOf(current.first.toString()))
             }
             db.setTransactionSuccessful()
@@ -424,7 +424,7 @@ class QuranLocalDatabase(context: Context) :
             put("visible", if (layer.visible) 1 else 0)
             put("z_order", layer.zOrder)
             put("created_at", layer.createdAt)
-            put("updated_at", System.currentTimeMillis())
+            put("updated_at", clock.now())
         }
         writableDatabase.insertWithOnConflict("scene_layers", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -508,7 +508,7 @@ class QuranLocalDatabase(context: Context) :
             put("canvas_ratio", project.canvasRatio)
             put("audio_uri", project.audioUri)
             put("created_at", project.createdAt)
-            put("updated_at", project.updatedAt)
+            put("updated_at", clock.now())
         }
         writableDatabase.insertWithOnConflict(
             "studio_projects", null, values, SQLiteDatabase.CONFLICT_REPLACE
@@ -574,7 +574,7 @@ class QuranLocalDatabase(context: Context) :
                     put("start_ms", timing.startMs)
                     put("end_ms", timing.endMs)
                     put("audio_uri", audioUri)
-                    put("updated_at", System.currentTimeMillis())
+                    put("updated_at", clock.now())
                 }
                 db.insertWithOnConflict("ayah_timings", null, values, SQLiteDatabase.CONFLICT_REPLACE)
             }

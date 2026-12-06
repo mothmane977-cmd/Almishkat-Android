@@ -49,10 +49,12 @@ class SceneLayerAssociationRegressionTest {
                 db.saveSceneLayer(original)
                 val listed = db.listSceneLayers(original.projectId).single { it.id == original.id }
                 assertEquals("Scene association lost while listing", original.sceneId, listed.sceneId)
-                db.saveSceneLayer(listed.copy(visible = false))
+                db.saveSceneLayer(listed.copy(visible = false, positionX = 0.25f, positionY = 0.75f))
                 val after = db.listSceneLayers(original.projectId).single { it.id == original.id }
                 assertEquals(original.sceneId, after.sceneId)
                 assertFalse(after.visible)
+                assertEquals(0.25f, after.positionX, 0.0001f)
+                assertEquals(0.75f, after.positionY, 0.0001f)
                 assertTrue(db.listSceneLayersForScene(original.sceneId!!).any { it.id == original.id })
             } finally {
                 db.close()

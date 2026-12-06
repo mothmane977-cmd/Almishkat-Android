@@ -371,7 +371,8 @@ class QuranLocalDatabase(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
-            if (background.sceneId == null) archiveDuplicateGlobalBackgrounds(db)
+            // Preserve legacy rows created under v11 during ordinary saves.
+            // Archive migration-only legacy duplicates when opening an older DB.
             // SQLite does not treat NULLs as equal in a composite primary key.
             // Serialize the lookup and write instead of relying on REPLACE.
             val key = if (background.sceneId == null) "project_id=? AND scene_id IS NULL"

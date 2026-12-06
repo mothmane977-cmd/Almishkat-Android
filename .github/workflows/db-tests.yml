@@ -144,6 +144,7 @@ jobs:
           name: m1-ci-01-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: |
             m1-ci-01-evidence/**
+            app/build/sqlite-master-parity/**
             app/build/test-results/testDebugUnitTest/**
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: warn

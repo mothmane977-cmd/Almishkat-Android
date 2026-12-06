@@ -682,19 +682,36 @@ class QuranLocalDatabase(context: Context) :
     }
 
     private fun parseCanonicalJson(raw: ByteArray, riwayah: QuranRiwayah): List<QuranAyahRecord> {
-        val root = JSONObject(raw.toString(Charsets.UTF_8))
-        if (root.getString("riwayah") != riwayah.name) {
-            throw QuranDatasetException("ملف البيانات لا يطابق الرواية المختارة.")
+        val decoded = try {
+            Charsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                .decode(java.nio.ByteBuffer.wrap(raw)).toString()
+        } catch (_: java.nio.charset.CharacterCodingException) {
+            throw QuranDatasetException("ترميز UTF-8 غير صالح في ملف القرآن.")
         }
-        val array = root.getJSONArray("ayahs")
-        return (0 until array.length()).map { i ->
-            val item = array.getJSONObject(i)
-            QuranAyahRecord(
-                riwayah, item.getInt("surah"), item.getInt("ayah"),
-                item.getString("text"),
-                if (item.has("juz")) item.getInt("juz") else null,
-                if (item.has("page")) item.getInt("page") else null
-            )
+        try {
+            val root = JSONObject(decoded)
+            if (root.getString("riwayah") != riwayah.name) {
+                throw QuranDatasetException("ملف البيانات لا يطابق الرواية المختارة.")
+            }
+            val array = root.getJSONArray("ayahs")
+            return (0 until array.length()).map { i ->
+                val item = array.getJSONObject(i)
+                if (item.isNull("surah") || item.isNull("ayah") ||
+                    item.isNull("text") || !item.has("surah") || !item.has("ayah") ||
+                    !item.has("text") || item.opt("text") !is String) {
+                    throw QuranDatasetException("حقول الآية الإلزامية مفقودة أو قيمتها null.")
+                }
+                QuranAyahRecord(
+                    riwayah, item.getInt("surah"), item.getInt("ayah"),
+                    item.getString("text"),
+                    if (item.has("juz") && !item.isNull("juz")) item.getInt("juz") else null,
+                    if (item.has("page") && !item.isNull("page")) item.getInt("page") else null
+                )
+            }
+        } catch (_: org.json.JSONException) {
+            throw QuranDatasetException("بنية JSON غير صالحة في ملف القرآن.")
         }
     }
 

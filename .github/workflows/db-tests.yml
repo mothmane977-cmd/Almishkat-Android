@@ -60,6 +60,23 @@ jobs:
           date -u +%FT%TZ > m1-ci-01-evidence/end-utc.txt
           echo "GRADLE_EXIT=${code}" | tee -a m1-ci-01-evidence/context.txt
           exit "$code"
+      - name: Guard SHA-256 failure wrapping and deterministic LIMIT 1 queries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("app/src/main/java/com/almishkat/studio/QuranLocalDatabase.kt").read_text()
+          errors = []
+          if not re.search(r"catch\\s*\\([^)]*NoSuchAlgorithmException", source):
+              errors.append("SHA-256 NoSuchAlgorithmException must be wrapped")
+          for number, line in enumerate(source.splitlines(), 1):
+              if re.search(r"\\bLIMIT\\s+1\\b", line, re.IGNORECASE) and not re.search(r"\\bORDER\\s+BY\\b", line, re.IGNORECASE):
+                  errors.append(f"LIMIT 1 without ORDER BY on line {number}")
+          if errors:
+              raise SystemExit("\\n".join(errors))
+          PY
       - name: Fail closed on missing or unsuccessful JUnit
         shell: bash
         run: |

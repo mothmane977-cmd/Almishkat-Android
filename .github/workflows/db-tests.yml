@@ -4,6 +4,8 @@
 name: db-tests
 
 on:
+  push:
+    branches: [develop, main]
   pull_request:
     branches: [develop, main]
     types: [opened, reopened, synchronize, ready_for_review, edited]

@@ -81,24 +81,33 @@ class StrictDatasetImportRegressionTest {
     }
 
     @Test fun explicitNullSurahRejectsAsDatasetException() = withDb { db ->
+        val original = json()
+        db.importVerifiedDataset(original, manifest(original))
         val invalid = json(bad = """{"surah":null,"ayah":1,"text":"TEST_ONLY"}""")
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
+        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
     }
 
     @Test fun missingAyahsRejectsAsDatasetException() = withDb { db ->
+        val original = json()
+        db.importVerifiedDataset(original, manifest(original))
         val invalid = """{"riwayah":"HAFS"}""".toByteArray(Charsets.UTF_8)
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
+        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
     }
 
     @Test fun malformedUtf8RejectsAsDatasetException() = withDb { db ->
+        val original = json()
+        db.importVerifiedDataset(original, manifest(original))
         val valid = json()
         val invalid = valid + byteArrayOf(0xC3.toByte(), 0x28)
         assertThrows(QuranDatasetException::class.java) {
             db.importVerifiedDataset(invalid, manifest(invalid))
         }
+        assertEquals("TEST_ONLY", db.getAyah(QuranRiwayah.HAFS, 1, 1)!!.textUthmani)
     }
 }

@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           target="app/src/main/java/com/almishkat/studio/QuranLocalDatabase.kt"
-          if grep -nE '\\bvalueOf[[:space:]]*\\(' "$target"; then
+          if grep -nE '\bvalueOf[[:space:]]*\(' "$target"; then
             echo "::error::Unsafe Enum.valueOf call found in QuranLocalDatabase.kt; use tolerant parsing."
             exit 1
           fi

@@ -37,6 +37,14 @@ class QuranDatasetException(message: String) : Exception(message)
 class QuranLocalDatabase(context: Context) :
     SQLiteOpenHelper(context, "almishkat_quran.db", null, 11) {
 
+    private var invalidEnumRows: Int = 0
+    fun getInvalidEnumRowCount(): Int = invalidEnumRows
+    private inline fun <reified T : Enum<T>> parseEnumOrNull(value: String?): T? {
+        val found = enumValues<T>().firstOrNull { it.name == value }
+        if (found == null) invalidEnumRows++
+        return found
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE quran_ayah_hafs (
@@ -197,13 +205,16 @@ class QuranLocalDatabase(context: Context) :
             arrayOf(sourceUri)
         ).use { cursor ->
             while (cursor.moveToNext()) {
+                val parsedRiwayah = if (cursor.isNull(5)) null
+                    else parseEnumOrNull<QuranRiwayah>(cursor.getString(5))
+                if (!cursor.isNull(5) && parsedRiwayah == null) continue
                 result += AudioClipSelection(
                     id = cursor.getString(0),
                     sourceUri = cursor.getString(1),
                     startMs = cursor.getLong(2),
                     endMs = cursor.getLong(3),
                     projectId = if (cursor.isNull(4)) null else cursor.getString(4),
-                    riwayah = if (cursor.isNull(5)) null else QuranRiwayah.valueOf(cursor.getString(5)),
+                    riwayah = parsedRiwayah,
                     surahNumber = if (cursor.isNull(6)) null else cursor.getInt(6),
                     ayahNumber = if (cursor.isNull(7)) null else cursor.getInt(7),
                     createdAt = cursor.getLong(8),
@@ -261,13 +272,14 @@ class QuranLocalDatabase(context: Context) :
             arrayOf(projectId)
         ).use { c ->
             while (c.moveToNext()) {
+                val parsedTransition = parseEnumOrNull<SceneTransition>(c.getString(5)) ?: continue
                 result += StudioScene(
                     id = c.getString(0),
                     projectId = c.getString(1),
                     title = c.getString(2),
                     order = c.getInt(3),
                     durationMs = c.getLong(4),
-                    transitionIn = SceneTransition.valueOf(c.getString(5)),
+                    transitionIn = parsedTransition,
                     transitionDurationMs = c.getLong(6),
                     notes = c.getString(7),
                     createdAt = c.getLong(8),
@@ -436,9 +448,10 @@ class QuranLocalDatabase(context: Context) :
             arrayOf(projectId)
         ).use { c ->
             while (c.moveToNext()) {
+                val parsedType = parseEnumOrNull<SceneLayerType>(c.getString(2)) ?: continue
                 result += StudioSceneLayer(
                     id = c.getString(0), projectId = c.getString(1),
-                    type = SceneLayerType.valueOf(c.getString(2)),
+                    type = parsedType,
                     title = c.getString(3), content = c.getString(4),
                     startMs = c.getLong(5), endMs = c.getLong(6),
                     positionX = c.getFloat(7), positionY = c.getFloat(8),
@@ -458,9 +471,10 @@ class QuranLocalDatabase(context: Context) :
             arrayOf(sceneId)
         ).use { c ->
             while (c.moveToNext()) {
+                val parsedType = parseEnumOrNull<SceneLayerType>(c.getString(2)) ?: continue
                 result += StudioSceneLayer(
                     id = c.getString(0), projectId = c.getString(1),
-                    type = SceneLayerType.valueOf(c.getString(2)),
+                    type = parsedType,
                     title = c.getString(3), content = c.getString(4),
                     startMs = c.getLong(5), endMs = c.getLong(6),
                     positionX = c.getFloat(7), positionY = c.getFloat(8),
@@ -479,23 +493,28 @@ class QuranLocalDatabase(context: Context) :
 
     fun getLatestAudioClipSelection(): AudioClipSelection? {
         readableDatabase.rawQuery(
-            "SELECT clip_id, source_uri, start_ms, end_ms, project_id, riwayah, surah_no, ayah_no, created_at, updated_at FROM audio_clip_selections ORDER BY updated_at DESC LIMIT 1",
+            "SELECT clip_id, source_uri, start_ms, end_ms, project_id, riwayah, surah_no, ayah_no, created_at, updated_at FROM audio_clip_selections ORDER BY updated_at DESC, rowid DESC",
             null
         ).use { cursor ->
-            if (!cursor.moveToFirst()) return null
-            return AudioClipSelection(
+            while (cursor.moveToNext()) {
+                val parsedRiwayah = if (cursor.isNull(5)) null
+                    else parseEnumOrNull<QuranRiwayah>(cursor.getString(5))
+                if (!cursor.isNull(5) && parsedRiwayah == null) continue
+                return AudioClipSelection(
                 id = cursor.getString(0),
                 sourceUri = cursor.getString(1),
                 startMs = cursor.getLong(2),
                 endMs = cursor.getLong(3),
                 projectId = if (cursor.isNull(4)) null else cursor.getString(4),
-                riwayah = if (cursor.isNull(5)) null else QuranRiwayah.valueOf(cursor.getString(5)),
+                riwayah = parsedRiwayah,
                 surahNumber = if (cursor.isNull(6)) null else cursor.getInt(6),
                 ayahNumber = if (cursor.isNull(7)) null else cursor.getInt(7),
                 createdAt = cursor.getLong(8),
                 updatedAt = cursor.getLong(9)
-            )
+                )
+            }
         }
+        return null
     }
 
     fun saveProject(project: StudioProject) {
@@ -522,10 +541,11 @@ class QuranLocalDatabase(context: Context) :
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
+                val parsedRiwayah = parseEnumOrNull<QuranRiwayah>(cursor.getString(2)) ?: continue
                 projects += StudioProject(
                     id = cursor.getString(0),
                     title = cursor.getString(1),
-                    riwayah = QuranRiwayah.valueOf(cursor.getString(2)),
+                    riwayah = parsedRiwayah,
                     surahNumber = cursor.getInt(3),
                     themeId = cursor.getString(4),
                     canvasRatio = cursor.getString(5),

@@ -115,7 +115,12 @@ class QuranLocalDatabase(context: Context) :
         }
         // v10 upgrades could finish without creating the scene table. A version
         // bump repairs those installed databases as well as older upgrade paths.
-        if (oldVersion < 11) createStudioScenesTable(db)
+        if (oldVersion < 11) {
+            // Retain the newest global background (updated_at, then rowid).
+            // Preserve all older rows in a lazily created archive.
+            archiveDuplicateGlobalBackgrounds(db)
+            createStudioScenesTable(db)
+        }
         // Explicit migrations only. Never drop Quran data during an upgrade.
     }
 
@@ -314,6 +319,45 @@ class QuranLocalDatabase(context: Context) :
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_scene_backgrounds_scene ON scene_backgrounds(scene_id)")
     }
 
+    private fun archiveDuplicateGlobalBackgrounds(db: SQLiteDatabase) {
+        val candidates = db.rawQuery(
+            "SELECT rowid,project_id FROM scene_backgrounds WHERE scene_id IS NULL " +
+                "ORDER BY project_id,updated_at DESC,rowid DESC", null
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) add(c.getLong(0) to c.getString(1))
+            }
+        }
+        val seen = mutableSetOf<String>()
+        val duplicates = candidates.filter { (_, projectId) -> !seen.add(projectId) }
+        if (duplicates.isEmpty()) return
+        // Do not create archive table on a fresh installation or without duplicates.
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS scene_backgrounds_archive (
+                original_rowid INTEGER NOT NULL,
+                project_id TEXT NOT NULL,
+                image_uri TEXT,
+                video_uri TEXT,
+                scene_id TEXT,
+                preset TEXT NOT NULL,
+                motion_enabled INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                archived_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+        for ((rowId, _) in duplicates) {
+            db.execSQL("""
+                INSERT INTO scene_backgrounds_archive
+                (original_rowid,project_id,image_uri,video_uri,scene_id,preset,
+                 motion_enabled,updated_at,archived_at)
+                SELECT rowid,project_id,image_uri,video_uri,scene_id,preset,
+                       motion_enabled,updated_at,?
+                FROM scene_backgrounds WHERE rowid=?
+            """.trimIndent(), arrayOf(System.currentTimeMillis(), rowId))
+            db.delete("scene_backgrounds", "rowid=?", arrayOf(rowId.toString()))
+        }
+    }
+
     fun saveSceneBackground(background: SceneBackground) {
         val values = ContentValues().apply {
             put("project_id", background.projectId)
@@ -327,6 +371,7 @@ class QuranLocalDatabase(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (background.sceneId == null) archiveDuplicateGlobalBackgrounds(db)
             // SQLite does not treat NULLs as equal in a composite primary key.
             // Serialize the lookup and write instead of relying on REPLACE.
             val key = if (background.sceneId == null) "project_id=? AND scene_id IS NULL"

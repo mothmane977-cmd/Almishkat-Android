@@ -57,6 +57,16 @@ class DatabaseClockRegressionTest {
         db.saveAudioClipSelection(clip)
         assertEquals(3500L,db.getLatestAudioClipSelection()!!.updatedAt)
     }
+    @Test fun sceneReorderingUsesInjectedClock()=withDb { db,clock ->
+        db.saveStudioScene(StudioScene(id="a",projectId="p",title="TEST_ONLY_A"))
+        db.saveStudioScene(StudioScene(id="b",projectId="p",title="TEST_ONLY_B"))
+        clock.value=5000
+        db.replaceStudioSceneOrder("p",listOf("b","a"))
+        val scenes=db.listStudioScenes("p")
+        assertEquals(listOf("b","a"),scenes.map{it.id})
+        assertTrue(scenes.all{it.updatedAt==5000L})
+    }
+
     @Test fun sceneAndLayerSavesUseInjectedClock()=withDb{db,clock ->
         db.saveStudioScene(StudioScene(id="scene",projectId="p",title="TEST_ONLY",updatedAt=999999))
         db.saveSceneLayer(StudioSceneLayer(id="layer",projectId="p",type=SceneLayerType.TITLE,

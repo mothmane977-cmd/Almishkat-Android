@@ -122,10 +122,47 @@ class DatabaseSqliteMasterParityTest {
                 // Only tables present in every fixture; synthetic data, not Quran content.
                 db.execSQL("INSERT INTO quran_ayah_hafs VALUES (1,1,'TEST_ONLY_HAFS',1,1)")
                 db.execSQL("INSERT INTO quran_ayah_warsh VALUES (1,1,'TEST_ONLY_WARSH',1,1)")
+                if (version in 4..9) {
+                    db.execSQL("""
+                        INSERT INTO audio_clip_selections
+                        (clip_id,source_uri,start_ms,end_ms,created_at,updated_at)
+                        VALUES ('TEST_CLIP','content://test/audio',100,200,300,400)
+                    """.trimIndent())
+                }
             }
             upgradedHelper = QuranLocalDatabase(IsolatedContext(base, upgradedFile))
             val upgradedDb = upgradedHelper.writableDatabase
             assertEquals(11, upgradedDb.version)
+            val audioColumns = upgradedDb.rawQuery(
+                "PRAGMA table_info(audio_clip_selections)", null
+            ).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
+            }
+            assertEquals(
+                listOf("clip_id", "source_uri", "start_ms", "end_ms", "project_id",
+                    "riwayah", "surah_no", "ayah_no", "created_at", "updated_at"),
+                audioColumns
+            )
+            if (version in 4..9) {
+                upgradedDb.rawQuery(
+                    """SELECT clip_id,source_uri,start_ms,end_ms,project_id,riwayah,
+                       surah_no,ayah_no,created_at,updated_at
+                       FROM audio_clip_selections WHERE clip_id='TEST_CLIP'""".trimIndent(),
+                    null
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("TEST_CLIP", cursor.getString(0))
+                    assertEquals("content://test/audio", cursor.getString(1))
+                    assertEquals(100L, cursor.getLong(2))
+                    assertEquals(200L, cursor.getLong(3))
+                    assertTrue(cursor.isNull(4))
+                    assertTrue(cursor.isNull(5))
+                    assertTrue(cursor.isNull(6))
+                    assertTrue(cursor.isNull(7))
+                    assertEquals(300L, cursor.getLong(8))
+                    assertEquals(400L, cursor.getLong(9))
+                }
+            }
             val upgraded = readMaster(upgradedDb)
             dump(File(evidence, "raw-upgraded.json"), upgraded)
 

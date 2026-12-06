@@ -57,6 +57,21 @@ class DatabaseClockRegressionTest {
         db.saveAudioClipSelection(clip)
         assertEquals(3500L,db.getLatestAudioClipSelection()!!.updatedAt)
     }
+    @Test fun backgroundAndAyahTimingSavesUseInjectedClock()=withDb { db,clock ->
+        db.saveSceneBackground(SceneBackground(projectId="p",imageUri="test://image"))
+        val backgroundTimestamp=db.readableDatabase.rawQuery(
+            "SELECT updated_at FROM scene_backgrounds WHERE project_id='p' AND scene_id IS NULL",null
+        ).use { c -> assertTrue(c.moveToFirst()); c.getLong(0) }
+        assertEquals(1000L,backgroundTimestamp)
+
+        clock.value=2000
+        db.saveAyahTimings(QuranRiwayah.HAFS,1,listOf(AyahTiming(1,0,100)),"test://audio")
+        val timingTimestamp=db.readableDatabase.rawQuery(
+            "SELECT updated_at FROM ayah_timings WHERE riwayah='HAFS' AND surah_no=1 AND ayah_no=1",null
+        ).use { c -> assertTrue(c.moveToFirst()); c.getLong(0) }
+        assertEquals(2000L,timingTimestamp)
+    }
+
     @Test fun sceneReorderingUsesInjectedClock()=withDb { db,clock ->
         db.saveStudioScene(StudioScene(id="a",projectId="p",title="TEST_ONLY_A"))
         db.saveStudioScene(StudioScene(id="b",projectId="p",title="TEST_ONLY_B"))

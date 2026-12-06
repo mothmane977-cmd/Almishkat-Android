@@ -45,6 +45,18 @@ class DatabaseSqliteMasterParityTest {
     private data class SchemaRow(val type: String?, val name: String?,
         val table: String?, val sql: String?)
 
+    // SQLite may rewrite equivalent CREATE TABLE DDL during ALTER TABLE / RENAME:
+    // preserve raw sqlite_master evidence, but compare normalized SQL structure.
+    private fun normalizeSchema(rows: List<SchemaRow>): List<SchemaRow> =
+        rows.map { row ->
+            val normalizedSql = row.sql
+                ?.replace(Regex("(?i)CREATE TABLE\\s+\"([A-Za-z_][A-Za-z0-9_]*)\""), "CREATE TABLE $1")
+                ?.replace(Regex("\\s+"), " ")
+                ?.trim()
+            row.copy(sql = normalizedSql)
+        }.sortedWith(compareBy<SchemaRow> { it.type }.thenBy { it.name }
+            .thenBy { it.table }.thenBy { it.sql })
+
     private fun readMaster(db: SQLiteDatabase): List<SchemaRow> =
         db.rawQuery(
             "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name,tbl_name,sql",
@@ -123,19 +135,29 @@ class DatabaseSqliteMasterParityTest {
             val fresh = readMaster(freshDb)
             dump(File(evidence, "raw-fresh.json"), fresh)
 
-            // Preserve duplicates: never turn the raw schema into a name-keyed Map.
-            val leftOnly = upgraded.toMutableList()
-            val rightOnly = fresh.toMutableList()
-            for (row in upgraded) if (rightOnly.remove(row)) leftOnly.remove(row)
-            dump(File(evidence, "raw-only-upgraded.json"), leftOnly)
-            dump(File(evidence, "raw-only-fresh.json"), rightOnly)
+            // Preserve raw evidence and multiplicity; compare normalized DDL because
+            // SQLite may quote/reformat equivalent CREATE TABLE SQL after a table rename.
+            val rawLeftOnly = upgraded.toMutableList()
+            val rawRightOnly = fresh.toMutableList()
+            for (row in upgraded) if (rawRightOnly.remove(row)) rawLeftOnly.remove(row)
+            dump(File(evidence, "raw-only-upgraded.json"), rawLeftOnly)
+            dump(File(evidence, "raw-only-fresh.json"), rawRightOnly)
+
+            val normalizedUpgraded = normalizeSchema(upgraded)
+            val normalizedFresh = normalizeSchema(fresh)
+            val leftOnly = normalizedUpgraded.toMutableList()
+            val rightOnly = normalizedFresh.toMutableList()
+            for (row in normalizedUpgraded) if (rightOnly.remove(row)) leftOnly.remove(row)
+            dump(File(evidence, "normalized-only-upgraded.json"), leftOnly)
+            dump(File(evidence, "normalized-only-fresh.json"), rightOnly)
             result.parentFile!!.mkdirs()
             result.writeText(JSONObject().apply {
                 put("fixture_version", version)
                 put("sdk", org.robolectric.RuntimeEnvironment.getApiLevel())
                 put("upgraded_version", upgradedDb.version)
                 put("fresh_version", freshDb.version)
-                put("raw_equal", leftOnly.isEmpty() && rightOnly.isEmpty())
+                put("raw_sql_equal", rawLeftOnly.isEmpty() && rawRightOnly.isEmpty())
+                put("normalized_schema_equal", leftOnly.isEmpty() && rightOnly.isEmpty())
             }.toString(2), Charsets.UTF_8)
             assertHealthy(upgradedDb)
             assertHealthy(freshDb)

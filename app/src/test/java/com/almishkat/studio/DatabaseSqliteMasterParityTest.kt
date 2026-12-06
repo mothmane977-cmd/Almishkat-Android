@@ -52,6 +52,7 @@ class DatabaseSqliteMasterParityTest {
             val normalizedSql = row.sql
                 ?.replace(Regex("(?i)CREATE TABLE\\s+\"([A-Za-z_][A-Za-z0-9_]*)\""), "CREATE TABLE $1")
                 ?.replace(Regex("\\s+"), " ")
+                ?.replace(Regex("\\s*,\\s*"), ", ")
                 ?.trim()
             row.copy(sql = normalizedSql)
         }.sortedWith(compareBy<SchemaRow> { it.type }.thenBy { it.name }

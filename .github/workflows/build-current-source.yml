@@ -4,20 +4,8 @@ on:
   push:
     branches:
       - feature/M0-FOUND-01-structure
-    paths:
-      - "app/**"
-      - "core/**"
-      - "data/**"
-      - "domain/**"
-      - "ui/**"
-      - "scripts/**"
-      - "docs/**"
-      - "archive/**"
-      - "README.md"
-      - "gradle.properties"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - ".github/workflows/build-current-source.yml"
+      - develop
+      - main
 
   pull_request:
     branches:

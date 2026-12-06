@@ -52,7 +52,12 @@ class StrictDatasetImportRegressionTest {
         val directory = File(base.cacheDir, "strict-import-${UUID.randomUUID()}")
         check(directory.mkdirs())
         try {
-            QuranLocalDatabase(IsolatedContext(base, File(directory, "almishkat_quran.db"))).use(block)
+            val db = QuranLocalDatabase(IsolatedContext(base, File(directory, "almishkat_quran.db")))
+            try {
+                block(db)
+            } finally {
+                db.close()
+            }
         } finally {
             directory.deleteRecursively()
         }

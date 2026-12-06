@@ -289,7 +289,7 @@ class QuranLocalDatabase(context: Context, private val clock: Clock = SystemDbCl
             orderedIds.forEachIndexed { index, id ->
                 db.execSQL(
                     "UPDATE studio_scenes SET scene_order=?, updated_at=? WHERE scene_id=? AND project_id=?",
-                    arrayOf(index, System.currentTimeMillis(), id, projectId)
+                    arrayOf(index, clock.now(), id, projectId)
                 )
             }
             db.setTransactionSuccessful()

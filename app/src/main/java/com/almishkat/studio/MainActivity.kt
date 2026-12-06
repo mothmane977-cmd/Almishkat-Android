@@ -64,6 +64,39 @@ private fun AlmishkatStudioApp() {
         secondary = T.RoyalEmerald, onSecondary = T.LightIvory
     )
     MaterialTheme(colorScheme = scheme) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        // Check before any Composable constructs a database-backed screen.
+        val downgrade = remember(context) {
+            val helper = QuranLocalDatabase(context)
+            try {
+                helper.readableDatabase
+                null
+            } catch (error: DatabaseDowngradeException) {
+                error
+            } finally {
+                helper.close()
+            }
+        }
+        if (downgrade != null) {
+            Column(
+                modifier = Modifier.fillMaxSize().background(T.MihrabNight)
+                    .padding(28.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("تعذّر فتح قاعدة البيانات بهذا الإصدار",
+                    color = T.MushafGold, fontSize = 19.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Text("قاعدة البيانات أحدث من إصدار التطبيق الحالي. " +
+                    "ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق.",
+                    color = T.LightIvory, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(12.dp))
+                Text("لا تحذف بيانات التطبيق أو تعِد تثبيته بعد إزالة البيانات. " +
+                    "احتفظ بنسخة احتياطية قبل أي محاولة استرجاع.",
+                    color = T.TextSecondary, fontSize = 12.sp, textAlign = TextAlign.Center)
+            }
+        } else {
         var selectedProject by remember { mutableStateOf<StudioProject?>(null) }
         if (selectedProject == null) {
             StudioProjectsScreen(onOpenProject = { selectedProject = it })
@@ -73,6 +106,7 @@ private fun AlmishkatStudioApp() {
                 onBack = { selectedProject = null },
                 onOpenProject = { selectedProject = it }
             )
+        }
         }
     }
 }

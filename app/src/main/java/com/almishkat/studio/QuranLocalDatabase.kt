@@ -429,10 +429,18 @@ class QuranLocalDatabase(context: Context) :
         writableDatabase.insertWithOnConflict("scene_layers", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    fun listSceneLayers(projectId: String): List<StudioSceneLayer> {
+    fun listSceneLayers(projectId: String): List<StudioSceneLayer> =
+        querySceneLayers(projectId, projectOnly = false)
+
+    /** Only layers not attached to a scene may be edited from the project-level screen. */
+    fun listProjectLevelLayers(projectId: String): List<StudioSceneLayer> =
+        querySceneLayers(projectId, projectOnly = true)
+
+    private fun querySceneLayers(projectId: String, projectOnly: Boolean): List<StudioSceneLayer> {
         val result = mutableListOf<StudioSceneLayer>()
+        val where = if (projectOnly) "project_id=? AND scene_id IS NULL" else "project_id=?"
         readableDatabase.rawQuery(
-            "SELECT layer_id,project_id,layer_type,title,content,start_ms,end_ms,position_x,position_y,font_size,visible,z_order,created_at,updated_at,scene_id FROM scene_layers WHERE project_id=? ORDER BY z_order, created_at",
+            "SELECT layer_id,project_id,layer_type,title,content,start_ms,end_ms,position_x,position_y,font_size,visible,z_order,created_at,updated_at,scene_id FROM scene_layers WHERE $where ORDER BY z_order, created_at",
             arrayOf(projectId)
         ).use { c ->
             while (c.moveToNext()) {
@@ -451,10 +459,6 @@ class QuranLocalDatabase(context: Context) :
         }
         return result
     }
-
-    /** Project-level editing must not return layers attached to a scene. */
-    fun listProjectLevelLayers(projectId: String): List<StudioSceneLayer> =
-        listSceneLayers(projectId).filter { it.sceneId == null }
 
     fun listSceneLayersForScene(sceneId: String): List<StudioSceneLayer> {
         val result = mutableListOf<StudioSceneLayer>()

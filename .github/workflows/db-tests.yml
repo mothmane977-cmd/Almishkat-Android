@@ -47,6 +47,15 @@ jobs:
           test -s app/src/sharedTest/java/com/almishkat/studio/DatabaseRegressionContract.kt
           test -s app/src/main/java/com/almishkat/studio/QuranLocalDatabase.kt
           for version in {1..10}; do test -s "app/src/test/resources/db/v${version}.sql"; done
+      - name: Block unsafe enum valueOf calls in database repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="app/src/main/java/com/almishkat/studio/QuranLocalDatabase.kt"
+          if grep -nE '\\bvalueOf[[:space:]]*\\(' "$target"; then
+            echo "::error::Unsafe Enum.valueOf call found in QuranLocalDatabase.kt; use tolerant parsing."
+            exit 1
+          fi
       - name: Run native SQLite migrations and regression tests
         id: test
         shell: bash

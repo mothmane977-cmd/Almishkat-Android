@@ -91,9 +91,12 @@ jobs:
               'failedBackgroundUpdateRollsBackAndReleasesTransaction',
           }
           klass='com.almishkat.studio.DatabaseRegressionTest'
+          parity_klass='com.almishkat.studio.DatabaseSqliteMasterParityTest'
+          parity_required={f'sqliteMasterParityV{version:02d}'+suffix for version in range(1,11) for suffix in ('[26]','')}
           paths=sorted(glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml'))
           failures=[]
           seen=collections.Counter()
+          parity_seen=collections.Counter()
           all_cases=0
           for path in paths:
               try:
@@ -111,21 +114,32 @@ jobs:
                       failures.append(f'FAIL/ERROR/SKIP in {cls}.{name}')
                   if cls==klass:
                       seen[name]+=1
+                  if cls==parity_klass:
+                      parity_seen[name]+=1
           expected={test+suffix for test in required for suffix in ('[26]','')}
           missing=sorted(expected-set(seen))
           duplicates=sorted(name for name,count in seen.items() if count>1)
           unexpected=sorted(name for name in seen if name not in expected)
+          parity_missing=sorted(parity_required-set(parity_seen))
+          parity_duplicates=sorted(name for name,count in parity_seen.items() if count>1)
+          parity_unexpected=sorted(name for name in parity_seen if name not in parity_required)
           # Additional tests are allowed; the exact 38 established variants remain mandatory.
           if not paths: failures.append('JUnit XML not found')
-          if all_cases<38: failures.append(f'Insufficient cases: {all_cases}<38')
+          if all_cases<58: failures.append(f'Insufficient cases: {all_cases}<58')
           if len(seen)<38: failures.append(f'Insufficient distinct DB cases: {len(seen)}<38')
           if missing: failures.append(f'Missing mandatory DB case variants: {missing}')
           if duplicates: failures.append(f'Duplicate DB testcase identities: {duplicates}')
+          if len(parity_seen)<20: failures.append(f'Insufficient sqlite_master parity cases: {len(parity_seen)}<20')
+          if parity_missing: failures.append(f'Missing mandatory sqlite_master parity variants: {parity_missing}')
+          if parity_duplicates: failures.append(f'Duplicate sqlite_master parity identities: {parity_duplicates}')
+          if parity_unexpected: failures.append(f'Unexpected sqlite_master parity identities: {parity_unexpected}')
           if not Path('m1-ci-01-evidence/context.txt').is_file() or 'GRADLE_EXIT=0' not in Path('m1-ci-01-evidence/context.txt').read_text().splitlines():
               failures.append('Missing or nonzero Gradle exit')
           summary=dict(xml_files=paths,total_cases=all_cases,expected_class=klass,mandatory_variants=len(expected),
                        observed_distinct_db_cases=len(seen),missing=missing,duplicates=duplicates,
-                       extra_db_cases=unexpected,failures=failures)
+                       extra_db_cases=unexpected,parity_class=parity_klass,mandatory_parity_variants=len(parity_required),
+                       observed_distinct_parity_cases=len(parity_seen),parity_missing=parity_missing,
+                       parity_duplicates=parity_duplicates,parity_unexpected=parity_unexpected,failures=failures)
           with open('m1-ci-01-evidence/junit-summary.json','w') as f: json.dump(summary,f,sort_keys=True,indent=2)
           print(json.dumps(summary,sort_keys=True))
           if failures: sys.exit('db-tests FAIL CLOSED: coverage or test integrity violation')

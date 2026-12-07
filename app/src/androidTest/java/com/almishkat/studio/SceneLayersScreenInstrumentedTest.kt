@@ -7,11 +7,10 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -125,7 +124,7 @@ class SceneLayersScreenInstrumentedTest {
         assertEquals(1, composeRule.onAllNodesWithTag("scene-layer-$projectLayerId").fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithTag("scene-layer-$sceneLayerId").fetchSemanticsNodes().size)
         val visibilitySwitch = composeRule.onNodeWithTag("scene-layer-visibility-$projectLayerId")
-        visibilitySwitch.performTouchInput { click(center) }
+        visibilitySwitch.performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
         visibilitySwitch.assertIsOff()
 

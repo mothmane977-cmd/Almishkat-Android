@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feature/M0-FOUND-01-structure
+      - develop
+      - main
     paths:
       - "app/**"
       - "core/**"

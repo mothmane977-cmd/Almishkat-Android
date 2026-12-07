@@ -33,6 +33,13 @@ data class QuranImportReport(
 
 class QuranDatasetException(message: String) : Exception(message)
 
+/** Recoverable database incompatibility; never delete or rewrite a newer schema. */
+class DatabaseDowngradeException(val installedVersion: Int, val supportedVersion: Int) :
+    android.database.sqlite.SQLiteException(
+        "Installed database v$installedVersion requires a newer app than supported v$supportedVersion"
+    )
+
+
 /** Offline-first SQLite storage with physically separate tables per riwayah. */
 class QuranLocalDatabase(context: Context) :
     SQLiteOpenHelper(context, "almishkat_quran.db", null, 11) {
@@ -77,6 +84,11 @@ class QuranLocalDatabase(context: Context) :
         createSceneLayersTable(db)
         createSceneBackgroundTable(db)
         createStudioScenesTable(db)
+    }
+
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Never destroy or re-create tables to force an older application to open a newer DB.
+        throw DatabaseDowngradeException(oldVersion, newVersion)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

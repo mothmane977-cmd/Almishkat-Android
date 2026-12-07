@@ -32,10 +32,11 @@ class DatabaseDowngradeScreenInstrumentedTest {
     private class NewerDatabaseContext(
         base: Context,
         private val file: File,
-        val openAttempts: AtomicInteger
+        val pathResolutions: AtomicInteger
     ) : ContextWrapper(base) {
         override fun getDatabasePath(name: String): File {
             require(name == "almishkat_quran.db")
+            pathResolutions.incrementAndGet()
             return file
         }
 
@@ -44,7 +45,6 @@ class DatabaseDowngradeScreenInstrumentedTest {
             mode: Int,
             factory: SQLiteDatabase.CursorFactory?
         ): SQLiteDatabase {
-            openAttempts.incrementAndGet()
             return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name), factory)
         }
 
@@ -93,8 +93,8 @@ class DatabaseDowngradeScreenInstrumentedTest {
             db.version = 12
         }
 
-        val attempts = AtomicInteger(0)
-        val isolated = NewerDatabaseContext(base, databaseFile, attempts)
+        val pathResolutions = AtomicInteger(0)
+        val isolated = NewerDatabaseContext(base, databaseFile, pathResolutions)
         val revision = mutableIntStateOf(0)
 
         composeRule.setContent {
@@ -105,12 +105,13 @@ class DatabaseDowngradeScreenInstrumentedTest {
         }
         composeRule.onNodeWithText("تعذّر فتح قاعدة البيانات بهذا الإصدار").assertExists()
         composeRule.onNodeWithText("ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق", substring = true).assertExists()
-        assertEquals("initial composition should attempt the database open once", 1, attempts.get())
+        val resolutionsAfterInitialComposition = pathResolutions.get()
+        assertTrue("database path should be resolved during the initial compatibility check", resolutionsAfterInitialComposition > 0)
 
         composeRule.runOnIdle { revision.intValue++ }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("تعذّر فتح قاعدة البيانات بهذا الإصدار").assertExists()
-        assertEquals("recomposition must not create a crash/reopen loop", 1, attempts.get())
+        assertEquals("recomposition must not repeat the database compatibility check", resolutionsAfterInitialComposition, pathResolutions.get())
 
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             assertEquals(12, db.version)

@@ -4,6 +4,9 @@
 name: db-tests
 
 on:
+  # Run the required database gate on every protected-branch update as well as PRs.
+  push:
+    branches: [develop, main]
   pull_request:
     branches: [develop, main]
     types: [opened, reopened, synchronize, ready_for_review, edited]

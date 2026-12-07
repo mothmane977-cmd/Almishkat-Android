@@ -1,13 +1,13 @@
 # Almishkat Studio — Project state
 
-Checkpoint: 2026-12-06 (provisional). Authoritative roadmap: ROADMAP.md.
+Checkpoint: 2026-12-07 (provisional; evidence refreshed). Authoritative roadmap: ROADMAP.md.
 
 - Stage: **M1 IN PROGRESS / NOT ACCEPTED**. M2 has **NOT STARTED**.
 - M0 historical foundation: refer to its own verified acceptance documents.
 - M1-TST-01: technically accepted **within bounded fixture limitations**; Issue #17 OPEN.
-- M1-CI-01: technically accepted **within bounded CI/fail-closed evidence**.
+- M1-CI-01: **NOT CURRENTLY VERIFIED ON DEVELOP**. At develop SHA `e7cee403036fa3e1f24afb0594b86384aa237f7c`, `.github/workflows/db-tests.yml` has no `push` trigger and `.github/workflows/build-current-source.yml` only pushes on the historical M0 feature branch; the required trigger additions exist in Draft PR #30 but are not on develop. No `push` workflow run was returned for that develop SHA.
 - M1-FIX-01…09: multiple Draft PRs exist, but no blanket acceptance. See docs/audit/STATUS.md and each PR's CI evidence.
-- Crucial blockers: raw sqlite_master equality not achieved for 10 reconstructed/derived inputs (PR #30); first-commit RED requirement for original fix PR #23 not met and cannot be repaired by rewriting history; archive retention and downgrade UI acceptance are unresolved.
+- Crucial blockers: raw sqlite_master equality is not achieved for 10 reconstructed/derived inputs (PR #30); first-commit RED requirement for original fix PR #23 was not met historically and cannot be repaired by rewriting history; FIX02 retention policy was approved on 2026-12-07 and documented in PR #37, but its new CI run is pending; FIX03 and FIX09 Android API 35 instrumented jobs hit emulator boot/ADB infrastructure timeouts, and failed-job reruns are pending.
 - Git governance: protected main/develop; work only through feature branches and reviewed PRs. No force-push or branch deletion.
 - Quran integrity: synthetic TEST_ONLY records are not authenticated Hafs/Warsh text or timings. No religious signoff.
 - No approved APK, AAB or Play release. No alpha tag authorized.

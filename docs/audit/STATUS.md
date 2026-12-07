@@ -21,7 +21,7 @@ M1-TST-01: bounded technical acceptance per ADM-M1-219; historical fixtures v1-v
 
 M1-CI-01: NOT CURRENTLY VERIFIED ON DEVELOP. At develop SHA `e7cee403036fa3e1f24afb0594b86384aa237f7c`, `db-tests.yml` has no push trigger and `build-current-source.yml` only pushes on the historical M0 feature branch. PR #30 contains the required develop/main push triggers but remains Draft/unmerged. No push workflow run was returned for the current develop SHA. The earlier bounded evidence (ADM-M1-216) does not satisfy this current-develop revalidation gate.
 
-**Release gates:** No M1 completion, no M2 start, no merge into protected branches, no approved release/tag. No authorization to rewrite PR #23 history. M1-DOC-01 remains NOT APPROVED until all M1-FIX tasks are accepted and closed via merged PR evidence. Any eventual v0.1.0-alpha.1 tag/change-log requires final verification and explicit release approval.
+**Release gates:** No M1 completion, no M2 start, no merge into protected branches, no approved release/tag. No authorization to rewrite PR #23 history. PR #39 updated-head `50aa903effc7d86cd7c4d0e1a4b3b75f87be0a14`: db-tests run 47781837196 PASSED; Clean Clone/APK run 47781837199 PASSED. M1-DOC-01 remains NOT APPROVED until all M1-FIX tasks are accepted and closed via merged PR evidence. Any eventual v0.1.0-alpha.1 tag/change-log requires final verification and explicit release approval.
 
 Evidence PR links:
 - https://github.com/mothmane977-cmd/Almishkat-Android/pull/30

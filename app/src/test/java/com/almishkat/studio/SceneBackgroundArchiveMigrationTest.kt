@@ -86,6 +86,10 @@ class SceneBackgroundArchiveMigrationTest {
                 assertEquals(1, c.getInt(2))
                 assertEquals(20L, c.getLong(3))
             }
+            // Ordinary saves must never expire or purge archived history.
+            h.saveSceneBackground(SceneBackground("p", preset = "after-migration"))
+            assertEquals(2, count(db, "SELECT COUNT(*) FROM scene_backgrounds_archive WHERE project_id='p'"))
+            assertEquals(2, count(db, "SELECT COUNT(*) FROM scene_backgrounds_archive WHERE image_uri IN ('test://old','test://recent')"))
         }
     @Test fun freshNeverCreatesArchiveAndThreeSavesLeaveExactlyOneRow() = withDb{h,db->
         assertEquals(0,count(db,"SELECT COUNT(*) FROM sqlite_master WHERE name='scene_backgrounds_archive'"))

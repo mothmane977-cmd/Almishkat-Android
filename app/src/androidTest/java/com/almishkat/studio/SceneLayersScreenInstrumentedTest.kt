@@ -12,6 +12,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.geometry.Offset
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -161,4 +165,38 @@ class SceneLayersScreenInstrumentedTest {
             assertTrue("Drag did not persist Y position", saved.positionY > 0.25f)
         }
     }
+
+    @Test
+    fun editingTimingThenDraggingPreservesTheEditedTiming() {
+        launchScreen()
+
+        composeRule.onNodeWithText("تحرير").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("بداية ms").performClick()
+        composeRule.onNodeWithText("بداية ms").performTextClearance()
+        composeRule.onNodeWithText("بداية ms").performTextInput("1200")
+
+        composeRule.onNodeWithText("نهاية ms").performClick()
+        composeRule.onNodeWithText("نهاية ms").performTextClearance()
+        composeRule.onNodeWithText("نهاية ms").performTextInput("5600")
+        composeRule.onNodeWithText("حفظ التوقيت").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("scene-layer-$projectLayerId").performTouchInput {
+            down(center)
+            moveBy(Offset(120f, 90f))
+            up()
+        }
+        composeRule.waitForIdle()
+
+        QuranLocalDatabase(isolatedContext).use { db ->
+            val saved = db.listProjectLevelLayers(project.id).single { it.id == projectLayerId }
+            assertEquals("Drag reverted the edited start time", 1200L, saved.startMs)
+            assertEquals("Drag reverted the edited end time", 5600L, saved.endMs)
+            assertTrue("Drag did not persist X position", saved.positionX > 0.25f)
+            assertTrue("Drag did not persist Y position", saved.positionY > 0.25f)
+        }
+    }
+
 }

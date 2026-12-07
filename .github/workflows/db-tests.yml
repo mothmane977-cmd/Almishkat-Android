@@ -123,7 +123,7 @@ jobs:
           parity_missing=sorted(parity_required-set(parity_seen))
           parity_duplicates=sorted(name for name,count in parity_seen.items() if count>1)
           parity_unexpected=sorted(name for name in parity_seen if name not in parity_required)
-          # Additional tests are allowed; the exact 38 established variants remain mandatory.
+          # Additional tests are allowed; all 38 DB regression and 20 parity variants remain mandatory.
           if not paths: failures.append('JUnit XML not found')
           if all_cases<58: failures.append(f'Insufficient cases: {all_cases}<58')
           if len(seen)<38: failures.append(f'Insufficient distinct DB cases: {len(seen)}<38')

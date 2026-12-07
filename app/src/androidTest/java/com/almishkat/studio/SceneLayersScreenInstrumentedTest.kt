@@ -173,14 +173,12 @@ class SceneLayersScreenInstrumentedTest {
         composeRule.onNodeWithText("تحرير").performClick()
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("بداية ms").performClick()
-        composeRule.onNodeWithText("بداية ms").performTextClearance()
-        composeRule.onNodeWithText("بداية ms").performTextInput("1200")
+        composeRule.onNodeWithTag("scene-layer-start-ms").performTextClearance()
+        composeRule.onNodeWithTag("scene-layer-start-ms").performTextInput("1200")
 
-        composeRule.onNodeWithText("نهاية ms").performClick()
-        composeRule.onNodeWithText("نهاية ms").performTextClearance()
-        composeRule.onNodeWithText("نهاية ms").performTextInput("5600")
-        composeRule.onNodeWithText("حفظ التوقيت").performClick()
+        composeRule.onNodeWithTag("scene-layer-end-ms").performTextClearance()
+        composeRule.onNodeWithTag("scene-layer-end-ms").performTextInput("5600")
+        composeRule.onNodeWithTag("scene-layer-save-timing").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("scene-layer-$projectLayerId").performTouchInput {

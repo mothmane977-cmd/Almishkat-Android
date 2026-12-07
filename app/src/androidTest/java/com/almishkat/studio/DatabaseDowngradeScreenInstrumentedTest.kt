@@ -44,9 +44,7 @@ class DatabaseDowngradeScreenInstrumentedTest {
             name: String,
             mode: Int,
             factory: SQLiteDatabase.CursorFactory?
-        ): SQLiteDatabase {
-            return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name), factory)
-        }
+        ): SQLiteDatabase = SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name), factory)
 
         override fun openOrCreateDatabase(
             name: String,
@@ -54,7 +52,6 @@ class DatabaseDowngradeScreenInstrumentedTest {
             factory: SQLiteDatabase.CursorFactory?,
             handler: DatabaseErrorHandler?
         ): SQLiteDatabase {
-            openAttempts.incrementAndGet()
             return SQLiteDatabase.openDatabase(
                 getDatabasePath(name).path,
                 factory,

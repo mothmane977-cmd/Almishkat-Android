@@ -6,6 +6,7 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -122,8 +123,10 @@ class SceneLayersScreenInstrumentedTest {
 
         assertEquals(1, composeRule.onAllNodesWithTag("scene-layer-$projectLayerId").fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithTag("scene-layer-$sceneLayerId").fetchSemanticsNodes().size)
-        composeRule.onNodeWithTag("scene-layer-visibility-$projectLayerId").performClick()
+        val visibilitySwitch = composeRule.onNodeWithTag("scene-layer-visibility-$projectLayerId")
+        visibilitySwitch.performTouchInput { click(center) }
         composeRule.waitForIdle()
+        visibilitySwitch.assertIsOff()
 
         QuranLocalDatabase(isolatedContext).use { db ->
             val projectLayer = db.listSceneLayers(project.id).single { it.id == projectLayerId }

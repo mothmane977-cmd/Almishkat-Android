@@ -179,10 +179,10 @@ fun SceneLayersScreen() {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(startText, { startText = it.filter(Char::isDigit) },
-                                modifier = Modifier.weight(1f), label = { Text("بداية ms") },
+                                modifier = Modifier.weight(1f).testTag("scene-layer-start-ms"), label = { Text("بداية ms") },
                                 singleLine = true)
                             OutlinedTextField(endText, { endText = it.filter(Char::isDigit) },
-                                modifier = Modifier.weight(1f), label = { Text("نهاية ms") },
+                                modifier = Modifier.weight(1f).testTag("scene-layer-end-ms"), label = { Text("نهاية ms") },
                                 singleLine = true)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,7 +190,7 @@ fun SceneLayersScreen() {
                                 val start = startText.toLongOrNull() ?: selectedLayer.startMs
                                 val end = endText.toLongOrNull() ?: selectedLayer.endMs
                                 if (end > start) persist(selectedLayer.copy(startMs = start, endMs = end))
-                            }, modifier = Modifier.weight(1f)) { Text("حفظ التوقيت") }
+                            }, modifier = Modifier.weight(1f).testTag("scene-layer-save-timing")) { Text("حفظ التوقيت") }
                             OutlinedButton(onClick = {
                                 selectedLayerId = null
                             }, modifier = Modifier.weight(1f)) { Text("إلغاء التحديد") }

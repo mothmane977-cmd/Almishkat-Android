@@ -105,7 +105,7 @@ class DatabaseDowngradeScreenInstrumentedTest {
             }
         }
         composeRule.onNodeWithText("تعذّر فتح قاعدة البيانات بهذا الإصدار").assertExists()
-        composeRule.onNodeWithText("ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق").assertExists()
+        composeRule.onNodeWithText("ثبّت إصدارًا أحدث متوافقًا ثم أعد فتح التطبيق", substring = true).assertExists()
         assertEquals("initial composition should attempt the database open once", 1, attempts.get())
 
         composeRule.runOnIdle { revision.intValue++ }

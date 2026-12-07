@@ -279,7 +279,17 @@ class QuranLocalDatabase(context: Context) :
     }
 
     fun deleteStudioScene(sceneId: String) {
-        writableDatabase.delete("studio_scenes", "scene_id=?", arrayOf(sceneId))
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val id = arrayOf(sceneId)
+            db.delete("scene_layers", "scene_id=?", id)
+            db.delete("scene_backgrounds", "scene_id=?", id)
+            db.delete("studio_scenes", "scene_id=?", id)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun replaceStudioSceneOrder(projectId: String, orderedIds: List<String>) {
@@ -539,7 +549,21 @@ class QuranLocalDatabase(context: Context) :
     }
 
     fun deleteProject(projectId: String) {
-        writableDatabase.delete("studio_projects", "project_id=?", arrayOf(projectId))
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val id = arrayOf(projectId)
+            db.delete("scene_layers", "project_id=?", id)
+            db.delete("scene_backgrounds", "project_id=?", id)
+            db.delete("studio_scenes", "project_id=?", id)
+            // Project-linked selections are not independent recordings:
+            // retain unlinked selections (project_id IS NULL).
+            db.delete("audio_clip_selections", "project_id=?", id)
+            db.delete("studio_projects", "project_id=?", id)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun createTimingTable(db: SQLiteDatabase) {

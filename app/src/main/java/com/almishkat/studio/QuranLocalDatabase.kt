@@ -332,6 +332,7 @@ class QuranLocalDatabase(context: Context) :
         val duplicates = candidates.filter { (_, projectId) -> !seen.add(projectId) }
         if (duplicates.isEmpty()) return
         // Do not create archive table on a fresh installation or without duplicates.
+        // Archived rows are retained indefinitely; there is no automatic purge or expiry path.
         db.execSQL("""
             CREATE TABLE IF NOT EXISTS scene_backgrounds_archive (
                 original_rowid INTEGER NOT NULL,

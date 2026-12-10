@@ -100,6 +100,9 @@ fun SceneLayersScreen() {
                         color = AlmishkatTokens.MushafGold, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold)
                     layers.filter { it.visible }.forEach { layer ->
+                        // Keep the latest persisted/editor state available to the long-lived
+                        // pointerInput coroutine without restarting the gesture detector.
+                        val latestLayer = rememberUpdatedState(layer)
                         val isSelected = layer.id == selectedLayerId
                         Text(
                             text = layer.content,
@@ -118,12 +121,16 @@ fun SceneLayersScreen() {
                                     if (isSelected) AlmishkatTokens.MushafGold else Color.Transparent,
                                     RoundedCornerShape(8.dp))
                                 .pointerInput(layer.id, canvasWidth, canvasHeight) {
-                                    // Keep the in-gesture value locally: the pointerInput block
-                                    // otherwise retains the layer list captured at gesture start,
-                                    // causing onDragEnd to persist the original position.
-                                    var draggedLayer = layer
+                                    // Snapshot the newest layer only when a gesture begins.
+                                    // The pointerInput coroutine survives ordinary recompositions,
+                                    // so initializing from the captured "layer" here can restore
+                                    // stale timing/font/visibility values on drag end.
+                                    var draggedLayer = latestLayer.value
                                     detectDragGestures(
-                                        onDragStart = { selectedLayerId = layer.id },
+                                        onDragStart = {
+                                            draggedLayer = latestLayer.value
+                                            selectedLayerId = layer.id
+                                        },
                                         onDragEnd = { persist(draggedLayer) }
                                     ) { change, dragAmount ->
                                         change.consume()

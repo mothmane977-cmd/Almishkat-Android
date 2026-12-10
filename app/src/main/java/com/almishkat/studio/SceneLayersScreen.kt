@@ -151,7 +151,8 @@ fun SceneLayersScreen() {
             if (selectedLayer != null) {
                 Surface(color = AlmishkatTokens.SanctuarySurface,
                     shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp),
+                    Column(Modifier.fillMaxWidth().padding(13.dp)
+                        .testTag("scene-layer-editor-panel"),
                         verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("تحرير: ${selectedLayer.title}", color = AlmishkatTokens.LightIvory,
                             fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -216,7 +217,8 @@ fun SceneLayersScreen() {
                                     Text(layer.type.label, color = AlmishkatTokens.TextSecondary,
                                         fontSize = 9.sp)
                                 }
-                                TextButton(onClick = { selectedLayerId = layer.id }) {
+                                TextButton(onClick = { selectedLayerId = layer.id },
+                                    modifier = Modifier.testTag("scene-layer-edit-${layer.id}")) {
                                     Text("تحرير")
                                 }
                                 Switch(checked = layer.visible, onCheckedChange = {

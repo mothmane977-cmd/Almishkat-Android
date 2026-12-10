@@ -6,6 +6,7 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
@@ -170,13 +171,14 @@ class SceneLayersScreenInstrumentedTest {
     fun editingTimingThenDraggingPreservesTheEditedTiming() {
         launchScreen()
 
-        composeRule.onNodeWithText("تحرير").performClick()
+        composeRule.onNodeWithTag("scene-layer-edit-$projectLayerId").assertExists().performClick()
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("scene-layer-editor-panel").assertExists()
 
-        composeRule.onNodeWithTag("scene-layer-start-ms").performTextClearance()
+        composeRule.onNodeWithTag("scene-layer-start-ms").assertExists().performTextClearance()
         composeRule.onNodeWithTag("scene-layer-start-ms").performTextInput("1200")
 
-        composeRule.onNodeWithTag("scene-layer-end-ms").performTextClearance()
+        composeRule.onNodeWithTag("scene-layer-end-ms").assertExists().performTextClearance()
         composeRule.onNodeWithTag("scene-layer-end-ms").performTextInput("5600")
         composeRule.onNodeWithTag("scene-layer-save-timing").performClick()
         composeRule.waitForIdle()

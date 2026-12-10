@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.testTag
 import kotlin.math.roundToInt
 
 @Composable
@@ -33,7 +34,7 @@ fun SceneLayersScreen() {
     var projects by remember { mutableStateOf(db.listProjects()) }
     var projectId by remember { mutableStateOf(projects.firstOrNull()?.id) }
     var layers by remember(projectId) {
-        mutableStateOf(projectId?.let(db::listSceneLayers) ?: emptyList())
+        mutableStateOf(projectId?.let(db::listProjectLevelLayers) ?: emptyList())
     }
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
     var showCreate by remember { mutableStateOf(false) }
@@ -44,7 +45,7 @@ fun SceneLayersScreen() {
 
     fun persist(updated: StudioSceneLayer) {
         db.saveSceneLayer(updated)
-        layers = db.listSceneLayers(updated.projectId)
+        layers = db.listProjectLevelLayers(updated.projectId)
     }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 18.dp),
@@ -99,6 +100,9 @@ fun SceneLayersScreen() {
                         color = AlmishkatTokens.MushafGold, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold)
                     layers.filter { it.visible }.forEach { layer ->
+                        // Keep the latest persisted/editor state available to the long-lived
+                        // pointerInput coroutine without restarting the gesture detector.
+                        val latestLayer = rememberUpdatedState(layer)
                         val isSelected = layer.id == selectedLayerId
                         Text(
                             text = layer.content,
@@ -110,25 +114,31 @@ fun SceneLayersScreen() {
                                     )
                                 }
                                 .clip(RoundedCornerShape(8.dp))
+                                .testTag("scene-layer-${layer.id}")
                                 .background(if (isSelected) AlmishkatTokens.MushafGold.copy(alpha = .18f)
                                     else Color.Transparent)
                                 .border(if (isSelected) 1.dp else 0.dp,
                                     if (isSelected) AlmishkatTokens.MushafGold else Color.Transparent,
                                     RoundedCornerShape(8.dp))
                                 .pointerInput(layer.id, canvasWidth, canvasHeight) {
+                                    // Snapshot the newest layer only when a gesture begins.
+                                    // The pointerInput coroutine survives ordinary recompositions,
+                                    // so initializing from the captured "layer" here can restore
+                                    // stale timing/font/visibility values on drag end.
+                                    var draggedLayer = latestLayer.value
                                     detectDragGestures(
-                                        onDragEnd = {
-                                            val current = layers.firstOrNull { it.id == layer.id }
-                                            if (current != null) persist(current)
-                                        }
+                                        onDragStart = {
+                                            draggedLayer = latestLayer.value
+                                            selectedLayerId = layer.id
+                                        },
+                                        onDragEnd = { persist(draggedLayer) }
                                     ) { change, dragAmount ->
                                         change.consume()
-                                        val current = layers.firstOrNull { it.id == layer.id } ?: return@detectDragGestures
-                                        selectedLayerId = layer.id
-                                        val next = current.copy(
-                                            positionX = (current.positionX + dragAmount.x / canvasWidth).coerceIn(0f, 1f),
-                                            positionY = (current.positionY + dragAmount.y / canvasHeight).coerceIn(0f, 1f)
+                                        val next = draggedLayer.copy(
+                                            positionX = (draggedLayer.positionX + dragAmount.x / canvasWidth).coerceIn(0f, 1f),
+                                            positionY = (draggedLayer.positionY + dragAmount.y / canvasHeight).coerceIn(0f, 1f)
                                         )
+                                        draggedLayer = next
                                         layers = layers.map { if (it.id == layer.id) next else it }
                                     }
                                 }
@@ -148,7 +158,8 @@ fun SceneLayersScreen() {
             if (selectedLayer != null) {
                 Surface(color = AlmishkatTokens.SanctuarySurface,
                     shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp),
+                    Column(Modifier.fillMaxWidth().padding(13.dp)
+                        .testTag("scene-layer-editor-panel"),
                         verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("تحرير: ${selectedLayer.title}", color = AlmishkatTokens.LightIvory,
                             fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -176,10 +187,10 @@ fun SceneLayersScreen() {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(startText, { startText = it.filter(Char::isDigit) },
-                                modifier = Modifier.weight(1f), label = { Text("بداية ms") },
+                                modifier = Modifier.weight(1f).testTag("scene-layer-start-ms"), label = { Text("بداية ms") },
                                 singleLine = true)
                             OutlinedTextField(endText, { endText = it.filter(Char::isDigit) },
-                                modifier = Modifier.weight(1f), label = { Text("نهاية ms") },
+                                modifier = Modifier.weight(1f).testTag("scene-layer-end-ms"), label = { Text("نهاية ms") },
                                 singleLine = true)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -187,7 +198,7 @@ fun SceneLayersScreen() {
                                 val start = startText.toLongOrNull() ?: selectedLayer.startMs
                                 val end = endText.toLongOrNull() ?: selectedLayer.endMs
                                 if (end > start) persist(selectedLayer.copy(startMs = start, endMs = end))
-                            }, modifier = Modifier.weight(1f)) { Text("حفظ التوقيت") }
+                            }, modifier = Modifier.weight(1f).testTag("scene-layer-save-timing")) { Text("حفظ التوقيت") }
                             OutlinedButton(onClick = {
                                 selectedLayerId = null
                             }, modifier = Modifier.weight(1f)) { Text("إلغاء التحديد") }
@@ -213,15 +224,16 @@ fun SceneLayersScreen() {
                                     Text(layer.type.label, color = AlmishkatTokens.TextSecondary,
                                         fontSize = 9.sp)
                                 }
-                                TextButton(onClick = { selectedLayerId = layer.id }) {
+                                TextButton(onClick = { selectedLayerId = layer.id },
+                                    modifier = Modifier.testTag("scene-layer-edit-${layer.id}")) {
                                     Text("تحرير")
                                 }
                                 Switch(checked = layer.visible, onCheckedChange = {
                                     persist(layer.copy(visible = it))
-                                })
+                                }, modifier = Modifier.testTag("scene-layer-visibility-${layer.id}"))
                                 IconButton(onClick = {
                                     db.deleteSceneLayer(layer.id)
-                                    layers = db.listSceneLayers(layer.projectId)
+                                    layers = db.listProjectLevelLayers(layer.projectId)
                                     if (selectedLayerId == layer.id) selectedLayerId = null
                                 }) {
                                     Icon(Icons.Rounded.DeleteOutline, null,
@@ -277,7 +289,7 @@ fun SceneLayersScreen() {
                             fontSize = if (layerType == SceneLayerType.QURAN) 28f else 18f,
                             zOrder = layers.size, createdAt = now, updatedAt = now
                         ))
-                        layers = db.listSceneLayers(id)
+                        layers = db.listProjectLevelLayers(id)
                     }
                     layerTitle = ""
                     layerContent = ""
